@@ -42,7 +42,7 @@
 
 ### 3.1 `base_de_dados_supabase.docx` — documentação da base **[Fato]**
 - Plataforma: Supabase (PostgreSQL). Projeto: "Apoio Técnico".
-- URL base: `https://iyjmasvhdmokjuuurjqg.supabase.co` (não é segredo).
+- URL base: `https://aiedpidzoyxbnwgqktss.supabase.co` (não é segredo).
 - Tabela principal: `public.apoio_tecnico`; endpoint REST: `/rest/v1/apoio_tecnico`.
 - 11 campos de negócio (seção 4.2). Pode existir coluna técnica `id` (**não confirmada**).
 - Fonte de manutenção: **planilha** → exportação CSV → importação no Supabase. Alerta do documento: ao reimportar, não perder alterações feitas direto no banco; fazer backup antes.
@@ -84,7 +84,7 @@ Dashboard "GERAL - ATM 2026" em fundo azul-marinho. Valores lidos da imagem (út
 
 ### 4.1 Conexão **[Fato]**
 ```
-URL base : https://iyjmasvhdmokjuuurjqg.supabase.co
+URL base : https://aiedpidzoyxbnwgqktss.supabase.co
 Endpoint : /rest/v1/apoio_tecnico
 Headers  : apikey: <chave pública>
            Authorization: Bearer <chave>   (só para chaves JWT legadas "eyJ...")
