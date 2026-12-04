@@ -3,14 +3,14 @@
    ========================================================== */
 window.APOIO_CONFIG = {
   // URL base do projeto Supabase (não é uma senha)
-  SUPABASE_URL: 'https://iyjmasvhdmokjuuurjqg.supabase.co',
+  SUPABASE_URL: 'https://aiedpidzoyxbnwgqktss.supabase.co',
 
   // Chave PÚBLICA do projeto (anon / publishable), somente leitura via RLS.
   // NUNCA coloque aqui a chave "service_role" ou qualquer chave secreta:
   // este arquivo é enviado ao navegador de quem abrir o sistema.
   // Se deixar vazio, o sistema pede a chave na primeira abertura e a guarda
   // apenas no navegador de quem digitou.
-  SUPABASE_KEY: 'sb_publishable_RbNqVFo4Ud2npU-mAEjXGA_ctVCXWuG',
+  SUPABASE_KEY: 'sb_publishable_97aRDE2Rd-oXHwfIIE9s6w_lSoA2Bf8',
 
   // Tabela e nomes das colunas na base (conforme a documentação do projeto)
   TABELA: 'apoio_tecnico',
