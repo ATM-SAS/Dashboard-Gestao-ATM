@@ -525,7 +525,7 @@
           plugins: [pluginBarLabels(scale, coresGraf, { stacked: true })]
         }));
 
-        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH);
+        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH, undefined, 'MEDIUM');
         continue;
       }
 
@@ -571,7 +571,7 @@
           plugins: [pluginDonutCenter(scale, coresGraf, total)]
         }));
 
-        pdf.addImage(img, 'PNG', m.left, cy, donutW, areaH);
+        pdf.addImage(img, 'PNG', m.left, cy, donutW, areaH, undefined, 'MEDIUM');
 
         const legX = m.left + donutW + 10;
         const legW = contentW - donutW - 10;
@@ -641,7 +641,7 @@
           plugins: [pluginBarLabels(scale, coresGraf, { total })]
         }));
 
-        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH);
+        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH, undefined, 'MEDIUM');
         continue;
       }
 
@@ -694,7 +694,7 @@
           plugins: [pluginBarLabels(scale, coresGraf, { total })]
         }));
 
-        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH);
+        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH, undefined, 'MEDIUM');
       }
     }
   }
@@ -714,7 +714,12 @@
     const contagem = { individual: individuais.length, roda: rodas.length, evento: eventos.length, outros: outros.length };
 
     const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: R.layout.orientacao || 'landscape' });
+    const pdf = new jsPDF({
+      unit: 'mm',
+      format: 'a4',
+      orientation: R.layout.orientacao || 'landscape',
+      compress: true
+    });
     await registerFonts(pdf);
     pdf.setLineHeightFactor(1.255);
     pdf.setProperties({ title: `${titleCase(municipio.nome)} · Apoios Técnicos ${ano}`, subject: `Gerado em ${geradoEm}` });
@@ -803,7 +808,7 @@
   }
 
   function renderChartImage(wMm, hMm, buildConfig) {
-    const scale = 3;
+    const scale = 2;
     const pxPerMm = 3.7795275591;
     const wPx = Math.round(wMm * pxPerMm * scale);
     const hPx = Math.round(hMm * pxPerMm * scale);
@@ -811,7 +816,7 @@
     const canvas = document.createElement('canvas');
     canvas.width = wPx;
     canvas.height = hPx;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
 
     const whiteBgPlugin = {
       id: 'paperWhiteBg',
@@ -979,7 +984,12 @@
     const hasOutros = !!opts.hasOutros;
 
     const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: R.layout.orientacao || 'landscape' });
+    const pdf = new jsPDF({
+      unit: 'mm',
+      format: 'a4',
+      orientation: R.layout.orientacao || 'landscape',
+      compress: true
+    });
     await registerFonts(pdf);
     pdf.setLineHeightFactor(1.255);
 
@@ -1298,7 +1308,7 @@
           plugins: [pluginBarLabels(scale, coresGraf, { stacked: true })]
         }));
 
-        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH);
+        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH, undefined, 'MEDIUM');
         drawRodapeGeral(pdf, m, pageW, pageH, cfgGeral.rodapePrefixo, geradoEm, pagina);
         continue;
       }
@@ -1339,7 +1349,7 @@
           plugins: [pluginDonutCenter(scale, coresGraf, total)]
         }));
 
-        pdf.addImage(img, 'PNG', m.left, cy, donutW, areaH);
+        pdf.addImage(img, 'PNG', m.left, cy, donutW, areaH, undefined, 'MEDIUM');
 
         const legX = m.left + donutW + 10;
         const legW = contentW - donutW - 10;
@@ -1406,7 +1416,7 @@
           plugins: [pluginBarLabels(scale, coresGraf, { total })]
         }));
 
-        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH);
+        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH, undefined, 'MEDIUM');
         drawRodapeGeral(pdf, m, pageW, pageH, cfgGeral.rodapePrefixo, geradoEm, pagina);
         continue;
       }
@@ -1451,7 +1461,7 @@
           plugins: [pluginBarLabels(scale, coresGraf, { total, showPct: true })]
         }));
 
-        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH);
+        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH, undefined, 'MEDIUM');
         drawRodapeGeral(pdf, m, pageW, pageH, cfgGeral.rodapePrefixo, geradoEm, pagina);
         continue;
       }
@@ -1501,7 +1511,7 @@
           plugins: [pluginBarLabels(scale, coresGraf, { total, showPct: true })]
         }));
 
-        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH);
+        pdf.addImage(img, 'PNG', m.left, cy, contentW, chartH, undefined, 'MEDIUM');
         drawRodapeGeral(pdf, m, pageW, pageH, cfgGeral.rodapePrefixo, geradoEm, pagina);
       }
     }
