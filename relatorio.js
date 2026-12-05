@@ -61,6 +61,23 @@
   function titleCase(s) {
     return String(s || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
   }
+  const SUB_EVENTO_LABEL = {
+    Encontro: 'Encontros',
+    MUPS: 'MUPS',
+    Oficina: 'Oficinas',
+    SICON: 'SICON'
+  };
+  function subEventosAtivos(filtros) {
+    const AT_REF = window.AT || {};
+    const todos = (AT_REF.SUB_EVENTO && AT_REF.SUB_EVENTO.length)
+      ? AT_REF.SUB_EVENTO
+      : ['Encontro', 'MUPS', 'Oficina', 'SICON'];
+    const map = filtros && filtros.subEventos;
+    if (!map) return { todos, ativas: todos.slice(), parcial: false };
+    const ativas = todos.filter(s => map[s] !== false);
+    const parcial = ativas.length > 0 && ativas.length < todos.length;
+    return { todos, ativas, parcial };
+  }
 
   /* ---------- Métricas (Calibri: linha = 1,22 × corpo; linha de base = 0,93 × corpo) ---------- */
   const PT = 0.3528;
@@ -221,10 +238,16 @@
 
     y = drawTituloBloco(pdf, R.textos.tituloResumo, y);
 
+    const subInfo = subEventosAtivos(filtros);
+    const eventoAtivo = !(filtros && filtros.grupos && filtros.grupos.evento === false);
+    const nomeSecao3 = (eventoAtivo && subInfo.parcial)
+      ? `${R.textos.secao3.tituloCurto} (${subInfo.ativas.join(', ')})`
+      : R.textos.secao3.tituloCurto;
+
     const linhas = [
       { nome: R.textos.secao1.tituloCurto, n: contagem.individual || 0, i: 0 },
       { nome: R.textos.secao2.tituloCurto, n: contagem.roda || 0, i: 1 },
-      { nome: R.textos.secao3.tituloCurto, n: contagem.evento || 0, i: 2 }
+      { nome: nomeSecao3, n: contagem.evento || 0, i: 2 }
     ];
     if (hasOutros && (contagem.outros || 0) > 0) {
       linhas.push({ nome: R.textos.secao4.tituloCurto, n: contagem.outros, i: 3 });
@@ -476,12 +499,13 @@
         cy += 8;
 
         const chartH = pageH - cy - 22;
+        const subInfoMun = subEventosAtivos(filtros);
         const img = renderChartImage(contentW, chartH, scale => ({
           type: 'bar',
           data: {
             labels: months.map(AT_REF.ymLabel),
             datasets: lista.map(g => ({
-              label: g.nome,
+              label: (g.id === 'evento' && subInfoMun.parcial) ? `${g.nome} (${subInfoMun.ativas.join(', ')})` : g.nome,
               data: dados[g.id],
               backgroundColor: coresGraf.categorias[g.id] || '#1b2a4a',
               borderRadius: 2 * scale,
@@ -709,8 +733,6 @@
     const rodas = ord('roda');
     const eventos = ord('evento');
     const outros = ord('outros');
-    const ofOficinas = eventos.filter(r => r.sub !== 'Encontros estaduais');
-    const ofEncontros = eventos.filter(r => r.sub === 'Encontros estaduais');
     const contagem = { individual: individuais.length, roda: rodas.length, evento: eventos.length, outros: outros.length };
 
     const { jsPDF } = window.jspdf;
@@ -737,17 +759,37 @@
     drawSecaoPadrao(pdf, { cfg: T.secao2, idx: 1, registros: rodas });
 
     pdf.addPage();
-    let y = drawFaixasSecao(pdf, T.secao3, 2, m.top);
+    const subInfo = subEventosAtivos(filtros);
+    const sec3Cfg = subInfo.parcial
+      ? Object.assign({}, T.secao3, {
+          subtitulo: `Subcategorias filtradas: ${subInfo.ativas.map(s => SUB_EVENTO_LABEL[s] || s).join(', ')}`
+        })
+      : T.secao3;
+    let y = drawFaixasSecao(pdf, sec3Cfg, 2, m.top);
     if (eventos.length === 0) {
       setText(pdf, 'normal', 10, C.textoSecundario);
       txt(pdf, T.semRegistros, m.left, y + 6);
     } else {
-      y = drawLinhaTotais(pdf,
-        `Total: ${eventos.length}  |  ${T.secao3.subOficinasTotal}: ${ofOficinas.length}  |  ${T.secao3.subEncontrosTotal}: ${ofEncontros.length}`,
-        C.secoes[2], y) - tw(160) + 3.0;
+      const subsLista = subInfo.ativas.length ? subInfo.ativas : subInfo.todos;
+      const gruposSub = subsLista.map(sub => ({
+        titulo: SUB_EVENTO_LABEL[sub] || sub,
+        itens: eventos.filter(r => r.sub === sub)
+      }));
+      const outrosEv = eventos.filter(r => !subInfo.todos.includes(r.sub));
+      if (outrosEv.length) {
+        gruposSub.push({ titulo: 'Outros eventos', itens: outrosEv });
+      }
+
+      const linhaTot = ['Total: ' + eventos.length]
+        .concat(gruposSub.map(g => `${g.titulo}: ${g.itens.length}`))
+        .join('  |  ');
+      y = drawLinhaTotais(pdf, linhaTot, C.secoes[2], y) - tw(160) + 3.0;
+
       const linhasDe = arr => arr.map(r => [fmtDate(r.ymd), r.evento || '—', r.gerencia]);
-      y = drawSubsecao(pdf, { titulo: `${T.secao3.subTituloOficinas} (${ofOficinas.length})`, idx: 2, linhas: linhasDe(ofOficinas), y });
-      y = drawSubsecao(pdf, { titulo: `${T.secao3.subTituloEncontros} (${ofEncontros.length})`, idx: 2, linhas: linhasDe(ofEncontros), y });
+      gruposSub.forEach(g => {
+        if (!g.itens.length) return;
+        y = drawSubsecao(pdf, { titulo: `${g.titulo} (${g.itens.length})`, idx: 2, linhas: linhasDe(g.itens), y });
+      });
     }
 
     let secNumBase = 3;
@@ -1026,10 +1068,25 @@
     y = drawTituloBloco(pdf, T.tituloFiltros, y);
 
     const GR = (AT_REF.GRUPOS || []).concat(hasOutros ? [AT_REF.OUTROS] : []);
-    const catsAtivas = GR.filter(g => filtros.groups && filtros.groups[g.id]).map(g => g.nome);
-    const catsLinhas = catsAtivas.length === GR.length
-      ? ['Todas as categorias']
-      : (catsAtivas.length ? catsAtivas : ['Nenhuma']);
+    const subInfoGeral = subEventosAtivos(filtros);
+    const eventoParcial = !!(filtros.groups && filtros.groups.evento && subInfoGeral.parcial);
+    const catsAtivas = GR.filter(g => !filtros.groups || filtros.groups[g.id]);
+    let catsLinhas;
+    if (catsAtivas.length === GR.length && !eventoParcial) {
+      catsLinhas = ['Todas as categorias'];
+    } else if (!catsAtivas.length) {
+      catsLinhas = ['Nenhuma'];
+    } else {
+      catsLinhas = [];
+      catsAtivas.forEach(g => {
+        if (g.id === 'evento' && eventoParcial) {
+          catsLinhas.push(g.nome);
+          catsLinhas.push(`(${subInfoGeral.ativas.join(', ')})`);
+        } else {
+          catsLinhas.push(g.nome);
+        }
+      });
+    }
 
     const todasMods = filtros.todasModalidades || [];
     const modsAtivas = todasMods.filter(mod => filtros.modalidades && filtros.modalidades[mod]);
@@ -1067,8 +1124,11 @@
       const ativo = !filtros.groups || filtros.groups[g.id];
       const qtd = ativo ? (countByCat[g.id] || 0) : 0;
       const share = registros.length ? `${fmt1(pct(qtd, registros.length))}%` : '0,0%';
+      let nome = g.nome;
+      if (!ativo) nome = `${g.nome} (desmarcada no filtro)`;
+      else if (g.id === 'evento' && subInfoGeral.parcial) nome = `${g.nome} (${subInfoGeral.ativas.join(', ')})`;
       return {
-        nome: ativo ? g.nome : `${g.nome} (desmarcada no filtro)`,
+        nome,
         qtd: fmt(qtd),
         share,
         idxCor: Math.min(i, C.secoes.length - 1)
@@ -1147,7 +1207,7 @@
         registros.forEach(r => {
           counts[r.grupo] = (counts[r.grupo] || 0) + 1;
           const s = (sub[r.grupo] = sub[r.grupo] || {});
-          const key = r.grupo === 'evento' ? (r.sub || 'Oficinas, MUPS e SICON') : r.modalidade;
+          const key = r.grupo === 'evento' ? (r.sub || 'Outros eventos') : r.modalidade;
           s[key] = (s[key] || 0) + 1;
         });
 
@@ -1200,7 +1260,8 @@
         cy += cardH + 6;
 
         const resumoSub = gId => {
-          const entries = Object.entries(sub[gId] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
+          const lim = gId === 'evento' ? 4 : 3;
+          const entries = Object.entries(sub[gId] || {}).sort((a, b) => b[1] - a[1]).slice(0, lim);
           return entries.length ? entries.map(([k, v]) => `${k}: ${fmt(v)}`).join(' · ') : 'Sem registros no recorte';
         };
 
@@ -1261,7 +1322,7 @@
           data: {
             labels: months.map(AT_REF.ymLabel),
             datasets: lista.map(g => ({
-              label: g.nome,
+              label: (g.id === 'evento' && eventoParcial) ? `${g.nome} (${subInfoGeral.ativas.join(', ')})` : g.nome,
               data: dados[g.id],
               backgroundColor: coresGraf.categorias[g.id] || '#1b2a4a',
               borderRadius: 2 * scale,

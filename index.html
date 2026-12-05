@@ -298,6 +298,7 @@
     document.getElementById('btnReset').addEventListener('click', () => {
       ST.from = ST.defFrom; ST.to = ST.defTo; ST.gerencia = ST.modalidade = ST.porte = '';
       Object.keys(ST.groups).forEach(k => { ST.groups[k] = true; });
+      if (ST.subEventos) AT.SUB_EVENTO.forEach(s => { ST.subEventos[s] = true; });
       MODALIDADES.forEach(m => { ST.modalidades[m] = true; });
       mountFilters(); update();
     });
@@ -306,6 +307,11 @@
     const munLink = key => `municipio.html?m=${encodeURIComponent(key)}&${qs()}`;
 
     /* ---------- Indicadores ---------- */
+    function catCounts(bG, sG) {
+      const out = Object.assign({}, bG || {});
+      if (ST.groups.evento) out.evento = (sG || {}).evento || 0;
+      return out;
+    }
     function topSplit(list, field, n) {
       const c = AT.countBy(list, field).slice(0, n);
       return c.map(([k, v]) => `${esc(k)} <b>${fmt(v)}</b>`).join(' · ');
@@ -329,9 +335,12 @@
         <div class="kpi"><div class="k-label">Média por município</div><div class="k-value">${fmt1(mediaMun)}</div><div class="k-sub">considerando os ${totalMun} municípios${porteObs}</div></div>
         <div class="kpi"><div class="k-label">Municípios sem atendimento</div><div class="k-value">${fmt(totalMun - atendidos)}</div><div class="k-sub"><a href="#tabela" id="lnkZero">Ver quais são</a>${porteObs}</div></div>`;
       GRUPOS.forEach(g => {
-        const list = base.filter(r => r.grupo === g.id);
-        const sub = g.id === 'evento' ? topSplit(list, 'sub', 2) : topSplit(list, 'modalidade', 3);
-        h += `<div class="kpi cat ${ST.groups[g.id] ? '' : 'off'}" style="--dot:${g.cor}"><div class="k-label">${esc(g.nome)}</div><div class="k-value">${fmt(counts[g.id] || 0)}</div><div class="k-sub">${sub || 'Sem registros'}</div></div>`;
+        const list = (g.id === 'evento' && ST.groups.evento)
+          ? sel.filter(r => r.grupo === g.id)
+          : base.filter(r => r.grupo === g.id);
+        const sub = g.id === 'evento' ? topSplit(list, 'sub', 4) : topSplit(list, 'modalidade', 3);
+        const qtd = (g.id === 'evento' && ST.groups.evento) ? list.length : (counts[g.id] || 0);
+        h += `<div class="kpi cat ${ST.groups[g.id] ? '' : 'off'}" style="--dot:${g.cor}"><div class="k-label">${esc(g.nome)}</div><div class="k-value">${fmt(qtd)}</div><div class="k-sub">${sub || 'Sem registros'}</div></div>`;
       });
       if (meta.hasOutros) {
         h += `<div class="kpi cat ${ST.groups.outros ? '' : 'off'}" style="--dot:${OUTROS.cor}"><div class="k-label">${OUTROS.nome}</div><div class="k-value">${fmt(counts.outros || 0)}</div><div class="k-sub">Categorias não reconhecidas</div></div>`;
@@ -398,9 +407,10 @@
     }
 
     function tipRD(rd) {
-      const b = aggB.rd[rd] || { g: {} }, s = aggS.rd[rd] || { total: 0 };
+      const b = aggB.rd[rd] || { g: {} }, s = aggS.rd[rd] || { total: 0, g: {} };
+      const g = catCounts(b.g, s.g);
       const rdc = RD_COLORS[rd] || 'var(--accent)';
-      const rows = GR.map(x => `<div class="tip-row" style="grid-template-columns:1fr auto"><span class="tip-k">${esc(x.curto)}</span><span class="tip-v">${fmt((b.g || {})[x.id] || 0)}</span></div>`).join('');
+      const rows = GR.map(x => `<div class="tip-row" style="grid-template-columns:1fr auto"><span class="tip-k">${esc(x.curto)}</span><span class="tip-v">${fmt(g[x.id] || 0)}</span></div>`).join('');
       return `<div class="tip-card" style="--rdc:${rdc}">
         <div class="tip-title tip-rd"><i></i>${esc(rd)}</div>
         <div class="tip-meta">
@@ -752,20 +762,20 @@
         <tbody><tr>${cols.map(c => `<td class="${ST.groups[c.id] ? '' : 'off'}">${fmt((g || {})[c.id] || 0)}</td>`).join('')}<td>${fmt(aggTot)}</td></tr></tbody>`;
     }
     function openMunModal(it) {
-      const b = aggB.mun[it.key] || { g: {} }, s = aggS.mun[it.key] || { total: 0, last: 0 };
+      const b = aggB.mun[it.key] || { g: {} }, s = aggS.mun[it.key] || { total: 0, g: {}, last: 0 };
       document.getElementById('mNome').textContent = it.info.nome;
       document.getElementById('mSub').textContent = it.info.ibge ? `Código IBGE: ${it.info.ibge}` : '';
       document.getElementById('mMini').innerHTML =
         `<div class="mini"><label>Região de desenvolvimento</label><div class="v" style="color:var(--accent)">${esc(it.info.rd)}</div></div>
          <div class="mini"><label>Porte populacional</label><div class="v">${esc(it.info.porte)}</div></div>
          <div class="mini"><label>Última atividade no período</label><div class="v">${s.last ? AT.fmtDate(s.last) : '—'}</div></div>`;
-      document.getElementById('mCat').innerHTML = catTable(b.g, s.total);
+      document.getElementById('mCat').innerHTML = catTable(catCounts(b.g, s.g), s.total);
       document.getElementById('mExtra').innerHTML = '';
       document.getElementById('mActions').innerHTML = MUN[it.key] ? `<a class="btn primary" href="${munLink(it.key)}">Abrir página do município</a>` : '';
       openModal();
     }
     function openRDModal(rd) {
-      const b = aggB.rd[rd] || { g: {} }, s = aggS.rd[rd] || { total: 0, mun: new Set() };
+      const b = aggB.rd[rd] || { g: {} }, s = aggS.rd[rd] || { total: 0, g: {}, mun: new Set() };
       const muns = scopeMuns().filter(m => m.rd === rd);
       const aten = muns.filter(m => (aggS.mun[m.key] || {}).total > 0).length;
       const porteObs = ST.porte ? ` (recorte: ${esc(ST.porte)})` : '';
@@ -778,7 +788,7 @@
         `<div class="mini"><label>Municípios na região${porteObs}</label><div class="v">${muns.length}</div></div>
          <div class="mini"><label>Municípios atendidos</label><div class="v">${aten}${muns.length ? ` (${fmt1(pct(aten, muns.length))}%)` : ''}</div></div>
          <div class="mini"><label>Média por município</label><div class="v">${fmt1(media)}</div></div>`;
-      document.getElementById('mCat').innerHTML = catTable(b.g, s.total);
+      document.getElementById('mCat').innerHTML = catTable(catCounts(b.g, s.g), s.total);
       const top = muns.map(m => [m, (aggS.mun[m.key] || {}).total || 0]).sort((a, c) => c[1] - a[1]).slice(0, 5);
       document.getElementById('mExtra').innerHTML = muns.length
         ? `<div class="sub" style="margin:1rem 0 .3rem">Municípios com mais apoios na região${porteObs}</div><table class="data"><tbody>${top.map(([m, v]) => `<tr><td><a href="${munLink(m.key)}">${esc(m.nome)}</a></td><td class="num">${fmt(v)}</td></tr>`).join('')}</tbody></table>`
@@ -888,8 +898,8 @@
     function tableRows() {
       const q = norm(document.getElementById('tblSearch').value), onlyZero = document.getElementById('tblZero').checked;
       let rows = scopeMuns().map(m => {
-        const b = aggB.mun[m.key] || { g: {}, last: 0 }, s = aggS.mun[m.key] || { total: 0, last: 0 };
-        return { key: m.key, nome: m.nome, rd: m.rd, porte: m.porte, g: b.g, total: s.total, last: s.last || 0 };
+        const b = aggB.mun[m.key] || { g: {}, last: 0 }, s = aggS.mun[m.key] || { total: 0, g: {}, last: 0 };
+        return { key: m.key, nome: m.nome, rd: m.rd, porte: m.porte, g: catCounts(b.g, s.g), total: s.total, last: s.last || 0 };
       });
       if (q) rows = rows.filter(r => norm(r.nome).includes(q) || norm(r.rd).includes(q));
       if (onlyZero) rows = rows.filter(r => r.total === 0);
@@ -1046,8 +1056,15 @@
         ? 'Todas'
         : (modsAtivas.length ? modsAtivas.join(', ') : 'Nenhuma');
 
-      const catsAtivas = GR.filter(g => ST.groups[g.id]).map(g => g.nome);
-      const catsTxt = catsAtivas.length === GR.length ? 'Todas' : catsAtivas.join(', ');
+      const subsEvento = AT.SUB_EVENTO || [];
+      const subsAtivas = subsEvento.filter(s => !ST.subEventos || ST.subEventos[s] !== false);
+      const eventoParcial = ST.groups.evento && subsAtivas.length > 0 && subsAtivas.length < subsEvento.length;
+      const catsAtivas = GR.filter(g => ST.groups[g.id]).map(g =>
+        g.id === 'evento' && eventoParcial ? `${g.nome} (${subsAtivas.join(', ')})` : g.nome
+      );
+      const catsTxt = (catsAtivas.length === GR.length && !eventoParcial)
+        ? 'Todas'
+        : (catsAtivas.length ? catsAtivas.join(', ') : 'Nenhuma');
 
       document.getElementById('pdfResumo').innerHTML = `
         <div><span>Período</span><b>${AT.fmtDate(ST.from)} a ${AT.fmtDate(ST.to)}</b></div>
@@ -1086,6 +1103,7 @@
           to: ST.to,
           filtros: {
             groups: Object.assign({}, ST.groups),
+            subEventos: Object.assign({}, ST.subEventos),
             modalidades: Object.assign({}, ST.modalidades),
             todasModalidades: meta.options.modalidade || [],
             gerencia: ST.gerencia || '',

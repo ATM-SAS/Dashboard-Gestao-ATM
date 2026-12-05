@@ -203,7 +203,7 @@ button { cursor: pointer; }
 .sidebar .f-select select { max-width: none; }
 .sidebar .f-error { color: var(--danger); font-size: .74rem; min-height: 1em; }
 
-/* Multi-select (chips dentro da sidebar) */
+/* Multi-select (chips com checkbox dentro da sidebar) */
 .sidebar .multi-chips { display: flex; flex-direction: column; gap: .4rem; }
 .sidebar .chip {
   display: flex; align-items: center; gap: .55rem;
@@ -218,6 +218,76 @@ button { cursor: pointer; }
 .sidebar .chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
 .sidebar .chip small { font-size: .7rem; opacity: .85; font-weight: 400; margin-left: auto; }
 .sidebar .chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--muted)); flex: none; }
+
+/* Checkbox visual nas categorias */
+.sidebar .chk {
+  width: 16px; height: 16px; border-radius: 4px;
+  border: 1.5px solid var(--line);
+  background: rgba(6, 17, 31, .55);
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none;
+  transition: background .15s, border-color .15s;
+}
+.sidebar .chip.on .chk {
+  background: #fff; border-color: #fff;
+}
+.sidebar .chip.on:not(.partial) .chk::after {
+  content: "";
+  width: 9px; height: 5px;
+  border-left: 2px solid var(--primary);
+  border-bottom: 2px solid var(--primary);
+  transform: rotate(-45deg) translate(0.5px, -0.5px);
+}
+.sidebar .chip.on.partial .chk::after {
+  content: "";
+  width: 8px; height: 2px;
+  background: var(--primary);
+  border-radius: 1px;
+}
+
+/* Subcategorias sempre visíveis abaixo do grupo roxo */
+.sidebar .sub-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .35rem;
+  margin-left: .55rem;
+  padding-left: .65rem;
+  border-left: 2px solid rgba(155, 123, 242, .45);
+}
+.sidebar .sub-chip {
+  display: flex; align-items: center; gap: .45rem;
+  padding: .38rem .55rem;
+  border-radius: 7px;
+  border: 1px solid var(--line-soft);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: .75rem; font-weight: 500;
+  user-select: none; text-align: left;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.sidebar .sub-chip:hover {
+  color: var(--text);
+  border-color: rgba(155, 123, 242, .65);
+}
+.sidebar .sub-chip[aria-pressed="true"],
+.sidebar .sub-chip.on {
+  background: rgba(155, 123, 242, .22);
+  border-color: #9b7bf2;
+  color: #fff;
+}
+.sidebar .sub-chip .chk {
+  width: 14px; height: 14px; border-radius: 3.5px;
+}
+.sidebar .sub-chip.on .chk {
+  background: #9b7bf2; border-color: #9b7bf2;
+}
+.sidebar .sub-chip.on .chk::after {
+  content: "";
+  width: 8px; height: 4.5px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) translate(0.5px, -0.5px);
+}
 
 /* ---------- Botões e chips globais ---------- */
 .btn {

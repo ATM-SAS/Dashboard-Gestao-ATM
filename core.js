@@ -95,6 +95,18 @@
   const OUTROS = { id: 'outros', nome: 'Outras categorias', curto: 'Outras', cor: '#7d8aa8' };
   const GRUPO_BY_ID = {}; GRUPOS.concat([OUTROS]).forEach(g => { GRUPO_BY_ID[g.id] = g; });
   const ORDEM_TESTE = ['roda', 'evento', 'individual'];
+  const SUB_EVENTO = ['Encontro', 'MUPS', 'Oficina', 'SICON'];
+
+  function subDe(categoria, evento) {
+    for (const campo of [norm(categoria), norm(evento)]) {
+      if (!campo) continue;
+      if (/\bmups?\b/.test(campo)) return 'MUPS';
+      if (/sicon/.test(campo)) return 'SICON';
+      if (/oficina/.test(campo)) return 'Oficina';
+      if (/encontro/.test(campo)) return 'Encontro';
+    }
+    return 'Outros eventos';
+  }
 
   function grupoDe(categoria, evento) {
     for (const campo of [norm(categoria), norm(evento)]) {
@@ -132,7 +144,6 @@
       const grupo = grupoDe(r[COL.categoria], r[COL.evento]);
       const rd = (cadastro && cadastro.rd) || rdCanon(r[COL.rd]);
       const porte = (cadastro && cadastro.porte) || porteCanon(r[COL.porte]);
-      const textoEvt = norm(r[COL.categoria]) + ' ' + norm(r[COL.evento]);
       const rec = {
         i, mun: k, munRaw: rawMun, nome: cadastro ? cadastro.nome : (rawMun || ''),
         rd, porte, ymd, y: ymd ? Math.floor(ymd / 10000) : null,
@@ -145,7 +156,7 @@
         situacao: sitKey ? canonGet('situacao', r[sitKey]) : null,
         sub: null
       };
-      rec.sub = grupo === 'evento' ? (/encontro/.test(textoEvt) ? 'Encontros estaduais' : 'Oficinas, MUPS e SICON') : null;
+      rec.sub = grupo === 'evento' ? subDe(r[COL.categoria], r[COL.evento]) : null;
       if (!ymd) diag.semData++;
       if (!k) { diag.semMunicipio++; const nm = String(rawMun || '(vazio)').trim(); diag.munNaoReconhecidos[nm] = (diag.munNaoReconhecidos[nm] || 0) + 1; }
       return rec;
@@ -369,7 +380,8 @@
     const def = defaultRange(meta);
     const f = parseDate(q.get('from')), t = parseDate(q.get('to'));
     const groups = {}; GRUPOS.concat([OUTROS]).forEach(g => { groups[g.id] = true; });
-    return { from: f || def.from, to: t || def.to, groups, gerencia: '', modalidade: '', porte: '', defFrom: def.from, defTo: def.to };
+    const subEventos = {}; SUB_EVENTO.forEach(s => { subEventos[s] = true; });
+    return { from: f || def.from, to: t || def.to, groups, subEventos, gerencia: '', modalidade: '', porte: '', defFrom: def.from, defTo: def.to };
   }
 
   // período + gerência/modalidade/porte (sem o filtro de categoria)
@@ -377,7 +389,16 @@
     return recs.filter(r => r.ymd && r.ymd >= st.from && r.ymd <= st.to &&
       (!st.gerencia || r.gerencia === st.gerencia) && (!st.modalidade || r.modalidade === st.modalidade) && (!st.porte || r.porte === st.porte));
   }
-  const filterGroups = (recs, st) => recs.filter(r => st.groups[r.grupo]);
+  function filterGroups(recs, st) {
+    return recs.filter(r => {
+      if (!st.groups[r.grupo]) return false;
+      if (r.grupo === 'evento' && st.subEventos) {
+        if (SUB_EVENTO.includes(r.sub)) return st.subEventos[r.sub] !== false;
+        return SUB_EVENTO.some(s => st.subEventos[s] !== false);
+      }
+      return true;
+    });
+  }
 
   function aggregate(recs) {
     const mun = {}, rd = {};
@@ -463,20 +484,72 @@
   }
 
   function mountGroupChips(host, meta, st, onChange) {
-    const lista = GRUPOS.concat(meta.hasOutros ? [OUTROS] : []);
-    host.classList.add('f-group');
-    host.innerHTML = '<div class="f-label">Categorias</div><div class="chips"></div>';
-    const box = host.querySelector('.chips');
-    const paint = () => {
-      box.innerHTML = lista.map(g => `<button type="button" class="chip cat" data-g="${g.id}" style="--dot:${g.cor}" aria-pressed="${st.groups[g.id]}"><span class="dot"></span>${esc(g.nome)}</button>`).join('');
-    };
-    box.addEventListener('click', e => {
-      const b = e.target.closest('button[data-g]'); if (!b) return;
-      const ativos = lista.filter(g => st.groups[g.id]);
-      if (st.groups[b.dataset.g] && ativos.length === 1) return;   // mantém ao menos uma categoria
-      st.groups[b.dataset.g] = !st.groups[b.dataset.g]; paint(); onChange();
+    if (!st.subEventos) st.subEventos = {};
+    SUB_EVENTO.forEach(s => {
+      if (typeof st.subEventos[s] !== 'boolean') st.subEventos[s] = true;
     });
-    paint();
+
+    const lista = GRUPOS.concat(meta && meta.hasOutros ? [OUTROS] : []);
+    host.classList.add('f-group');
+
+    function render() {
+      const subsAtivas = SUB_EVENTO.filter(s => st.subEventos[s] !== false).length;
+      host.innerHTML = `<div class="multi-chips" role="group" aria-label="Categorias">${lista.map(g => {
+        const on = !!st.groups[g.id];
+        const partial = g.id === 'evento' && on && subsAtivas > 0 && subsAtivas < SUB_EVENTO.length;
+        let html = `<button type="button" class="chip cat ${on ? 'on' : ''}${partial ? ' partial' : ''}" data-g="${g.id}" style="--dot:${g.cor}" aria-pressed="${on}">
+          <span class="chk" aria-hidden="true"></span>
+          <span class="dot"></span>
+          <span>${esc(g.nome)}</span>
+        </button>`;
+
+        if (g.id === 'evento') {
+          html += `<div class="sub-chips" role="group" aria-label="Subcategorias de encontros e oficinas">${
+            SUB_EVENTO.map(sub => {
+              const subOn = on && st.subEventos[sub] !== false;
+              return `<button type="button" class="sub-chip ${subOn ? 'on' : ''}" data-sub="${esc(sub)}" aria-pressed="${subOn}">
+                <span class="chk" aria-hidden="true"></span>
+                <span>${esc(sub)}</span>
+              </button>`;
+            }).join('')
+          }</div>`;
+        }
+        return html;
+      }).join('')}</div>`;
+    }
+
+    host.onclick = e => {
+      const bSub = e.target.closest('button[data-sub]');
+      if (bSub) {
+        const sub = bSub.dataset.sub;
+        if (!st.groups.evento) {
+          st.groups.evento = true;
+          SUB_EVENTO.forEach(s => { st.subEventos[s] = (s === sub); });
+        } else {
+          st.subEventos[sub] = !st.subEventos[sub];
+          if (!SUB_EVENTO.some(s => st.subEventos[s])) {
+            st.groups.evento = false;
+            SUB_EVENTO.forEach(s => { st.subEventos[s] = true; });
+          }
+        }
+        render();
+        onChange();
+        return;
+      }
+
+      const b = e.target.closest('button[data-g]');
+      if (!b) return;
+      const id = b.dataset.g;
+      const next = !st.groups[id];
+      st.groups[id] = next;
+      if (id === 'evento' && next) {
+        SUB_EVENTO.forEach(s => { st.subEventos[s] = true; });
+      }
+      render();
+      onChange();
+    };
+
+    render();
   }
 
   function mountSelect(host, label, field, options, st, onChange) {
@@ -599,7 +672,7 @@
 
   /* ---------- API pública ---------- */
   window.AT = {
-    CFG, MUN, MUN_LIST, RD_COLORS, RD_LIST, GRUPOS, OUTROS, GRUPO_BY_ID, PORTES, SERIES,
+    CFG, MUN, MUN_LIST, RD_COLORS, RD_LIST, GRUPOS, OUTROS, GRUPO_BY_ID, SUB_EVENTO, PORTES, SERIES,
     norm, esc, fmt, fmt1, pct, ymdOf, ymdToIso, isoToYmd, fmtDate, ymLabel, munKey, parseDate,
     boot, createState, filterBase, filterGroups, aggregate, countBy, monthsBetween, csvDownload,
     mountPeriod, mountGroupChips, mountSelect,

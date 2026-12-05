@@ -260,6 +260,7 @@
     document.getElementById('btnReset').addEventListener('click', () => {
       ST.from = ST.defFrom; ST.to = ST.defTo; ST.gerencia = ST.modalidade = '';
       Object.keys(ST.groups).forEach(k => { ST.groups[k] = true; });
+      if (ST.subEventos) AT.SUB_EVENTO.forEach(s => { ST.subEventos[s] = true; });
       MODALIDADES.forEach(m => { ST.modalidades[m] = true; });
       AT.mountPeriod(document.getElementById('fPeriod'), meta, ST, update);
       AT.mountGroupChips(document.getElementById('fGroups'), meta, ST, update);
@@ -369,7 +370,7 @@
         <div class="kpi"><div class="k-label">Última atividade</div><div class="k-value" style="font-size:1.6rem">${last ? AT.fmtDate(last) : '—'}</div><div class="k-sub">${last ? 'dentro do período' : 'nenhum registro no período'}</div></div>`;
       GRUPOS.forEach(g => {
         const l = mine.filter(r => r.grupo === g.id);
-        const sub = g.id === 'evento' ? topSplit(l, 'sub', 2) : topSplit(l, 'modalidade', 3);
+        const sub = g.id === 'evento' ? topSplit(l, 'sub', 4) : topSplit(l, 'modalidade', 3);
         h += `<div class="kpi cat ${ST.groups[g.id] ? '' : 'off'}" style="--dot:${g.cor}"><div class="k-label">${esc(g.nome)}</div><div class="k-value">${fmt(cnt[g.id] || 0)}</div><div class="k-sub">${sub || 'Sem registros'}</div></div>`;
       });
       h += difRD == null
@@ -388,7 +389,7 @@
       AT.chart.donut('chTipo', 'lgTipo', AT.countBy(mine, 'tipo'));
       AT.chart.bars('chGerencia', AT.countBy(mine, 'gerencia'), { color: '#8b5cf6' });
       AT.chart.donut('chDevolutiva', 'lgDevolutiva', AT.countBy(mine, 'devolutiva'));
-      const hist = recs.filter(r => r.mun === current && ST.groups[r.grupo] && ST.modalidades[r.modalidade] === true);
+      const hist = AT.filterGroups(recs.filter(r => r.mun === current && ST.modalidades[r.modalidade] === true), ST);
       AT.chart.bars('chAnos', meta.years.map(y => [String(y), hist.filter(r => r.y === y).length]), { color: '#2dd4bf' });
 
       document.getElementById('rdTitle').textContent = `${shortRD(m.rd)} · ${rdMembers.length} municípios`;
@@ -448,13 +449,23 @@
     ];
 
     function descreveFiltros() {
+      const subsEvento = AT.SUB_EVENTO || [];
+      const subsAtivas = subsEvento.filter(s => !ST.subEventos || ST.subEventos[s] !== false);
+      const eventoParcial = ST.groups.evento && subsAtivas.length > 0 && subsAtivas.length < subsEvento.length;
+
       const cats = [];
       if (ST.groups.individual) cats.push('ATMs Individuais');
       if (ST.groups.roda) cats.push('Rodas de Diálogo');
-      if (ST.groups.evento) cats.push('MUPS, Oficinas, SICON e Encontros');
-      if (ST.groups.outros) cats.push('Outras categorias');
+      if (ST.groups.evento) {
+        cats.push(eventoParcial
+          ? `MUPS, Oficinas, SICON e Encontros (${subsAtivas.join(', ')})`
+          : 'MUPS, Oficinas, SICON e Encontros');
+      }
+      if (meta.hasOutros && ST.groups.outros) cats.push('Outras categorias');
       const totalCats = GRUPOS.length + (meta.hasOutros ? 1 : 0);
-      const catsTxt = cats.length === totalCats ? 'Todas' : (cats.length === 0 ? '— (nenhuma selecionada)' : cats.join(', '));
+      const catsTxt = (cats.length === totalCats && !eventoParcial)
+        ? 'Todas'
+        : (cats.length === 0 ? '— (nenhuma selecionada)' : cats.join(', '));
 
       const mods = MODALIDADES.filter(m => ST.modalidades[m]);
       const modsTxt = mods.length === MODALIDADES.length ? 'Todas' : (mods.length === 0 ? '— (nenhuma selecionada)' : mods.join(', '));
@@ -552,7 +563,7 @@
       if (!registrosMun.length) return;
 
       const graficosEscolhidos = PDF_SECOES_MUN.filter(s => !s.obrigatoria && s.checked).map(s => s.id);
-      const registrosHistorico = recs.filter(r => r.mun === current && ST.groups[r.grupo] && ST.modalidades[r.modalidade] === true);
+      const registrosHistorico = AT.filterGroups(recs.filter(r => r.mun === current && ST.modalidades[r.modalidade] === true), ST);
 
       pdfConfirmar.disabled = true;
       pdfConfirmar.textContent = 'Gerando PDF…';
@@ -564,7 +575,7 @@
           years: meta.years,
           from: ST.from,
           to: ST.to,
-          filtros: { grupos: ST.groups, modalidades: ST.modalidades, gerencia: ST.gerencia },
+          filtros: { grupos: Object.assign({}, ST.groups), subEventos: Object.assign({}, ST.subEventos), modalidades: Object.assign({}, ST.modalidades), gerencia: ST.gerencia },
           graficos: graficosEscolhidos,
           hasOutros: meta.hasOutros
         });
