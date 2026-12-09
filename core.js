@@ -7,7 +7,7 @@
   'use strict';
 
   const CFG = Object.assign({
-    SUPABASE_URL: '', SUPABASE_KEY: '', TABELA: 'apoio_tecnico', CACHE_MINUTOS: 10, COLUNAS: {}
+    SUPABASE_URL: '', SUPABASE_KEY: '', TABELA: 'vw_apoio_tecnico_dashboard', CACHE_MINUTOS: 10, COLUNAS: {}
   }, window.APOIO_CONFIG || {});
   const COL = Object.assign({
     categoria: 'categoria', evento: 'evento', municipio: 'municipio', rd: 'rd', porte: 'porte', data: 'data',

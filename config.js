@@ -13,7 +13,7 @@ window.APOIO_CONFIG = {
   SUPABASE_KEY: 'sb_publishable_97aRDE2Rd-oXHwfIIE9s6w_lSoA2Bf8',
 
   // Tabela e nomes das colunas na base (conforme a documentação do projeto)
-  TABELA: 'apoio_tecnico',
+  TABELA: 'vw_apoio_tecnico_dashboard',
   COLUNAS: {
     categoria: 'categoria',
     evento: 'evento',
