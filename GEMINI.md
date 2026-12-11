@@ -13,8 +13,16 @@
 
 ## 2. Arquitetura Atual do Repositório
 - Aplicação web estática em HTML, CSS e JavaScript vanilla (sem build nem back-end próprio).
-- Estrutura na raiz: `index.html` (painel geral), `municipio.html` (consulta municipal), `apoio.css` (estilos), `config.js` (configuração Supabase), `core.js` (núcleo compartilhado), `relatorio.js` e `relatorio-config.js` (geração de PDFs), `README.md`.
-- Dados: `core.js` consulta a view `vw_apoio_tecnico_dashboard` no Supabase via API REST usando `config.js`, embute o cadastro dos 185 municípios e faz normalização, cache, filtros e agregações no navegador.
+- Estrutura do repositório:
+  - Raiz: `index.html` (painel geral), `municipio.html` (consulta municipal), `README.md`, `GEMINI.md`
+  - `assets/css/`: `apoio.css` (estilos)
+  - `src/config/`: `config.js` (configuração Supabase), `relatorio-config.js` (configuração visual dos PDFs)
+  - `src/data/`: `municipios.js` (cadastro dos 185 municípios, RDs, portes e aliases)
+  - `src/core/`: `core.js` (núcleo compartilhado)
+  - `src/components/`: `mapa-pe.js` (mapa Leaflet de Pernambuco e mini-mapa de Fernando de Noronha)
+  - `src/pages/`: `painel.js` (lógica de `index.html`), `municipio.js` (lógica de `municipio.html`)
+  - `src/reports/`: `relatorio-base.js` (base compartilhada), `relatorio-municipal.js` (PDF municipal), `relatorio-geral.js` (PDF geral)
+- Dados: `src/core/core.js` consulta a view `vw_apoio_tecnico_dashboard` no Supabase via API REST usando `src/config/config.js`, lê o cadastro dos 185 municípios de `src/data/municipios.js` e faz normalização, cache, filtros e agregações no navegador.
 - Bibliotecas via CDN: Leaflet (mapas), Chart.js (gráficos), jsPDF e jspdf-autotable (relatórios PDF gerais e municipais no cliente).
 
 ## 3. Diretrizes de Código e Segurança
