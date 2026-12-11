@@ -1053,4 +1053,11 @@ details.diag td.num { text-align: right; color: var(--text); }
   position: relative;
   isolation: isolate;
   z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
+
+.rank-panel .panel-head { padding-bottom: 0; }
+.col-stack { display: flex; flex-direction: column; gap: 1.1rem; }
+.col-stack .panel { flex: 1; }

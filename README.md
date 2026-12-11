@@ -128,11 +128,17 @@ Pasta entregue: `sistema-apoio-tecnico/` — site estático, sem back-end, sem b
 |---|---|
 | `index.html` | **Painel geral**: filtros, indicadores, mapa, ranking, gráficos, tabela, diagnóstico |
 | `municipio.html` | **Pesquisa de município** com autocomplete e página de dados do município |
-| `core.js` | Núcleo compartilhado (~46 KB, com os 185 municípios embutidos) |
-| `apoio.css` | Estilos (tema azul-marinho, fonte IBM Plex Sans) |
-| `config.js` | URL, chave pública (opcional), tabela, nomes de colunas, minutos de cache |
-| `relatorio.js` | **Gerador do relatório PDF** (`window.RP.gerarPDF`), seção 5.6 |
-| `relatorio-config.js` | Cores, fontes, textos e medidas do relatório PDF (`window.RELATORIO_CONFIG`) |
+| `src/data/municipios.js` | Cadastro dos 185 municípios (RD, porte, paleta e aliases) |
+| `src/core/core.js` | Núcleo compartilhado (conexão, normalização, filtros, gráficos, sidebar) |
+| `src/components/mapa-pe.js` | Mapa Leaflet de Pernambuco e recorte de Fernando de Noronha |
+| `src/pages/painel.js` | Controlador da página principal (`index.html`) |
+| `src/pages/municipio.js` | Controlador da página municipal (`municipio.html`) |
+| `assets/css/apoio.css` | Estilos (tema azul-marinho, fonte IBM Plex Sans) |
+| `src/config/config.js` | URL, chave pública (opcional), tabela, nomes de colunas, minutos de cache |
+| `src/reports/relatorio-base.js` | Base compartilhada dos PDFs (fontes, métricas e gráficos offscreen) |
+| `src/reports/relatorio-municipal.js` | **Gerador do relatório PDF municipal** (`window.RP.gerarPDF`), seção 5.6 |
+| `src/reports/relatorio-geral.js` | **Gerador do relatório PDF geral** (`window.RP.gerarPDFGeral`) |
+| `src/config/relatorio-config.js` | Cores, fontes, textos e medidas do relatório PDF (`window.RELATORIO_CONFIG`) |
 | `LEIA-ME.txt` | Instalação e ajustes |
 
 Dependências por CDN: Leaflet 1.9.4 (unpkg), Chart.js 4.4.1 (jsDelivr), Google Fonts. Mapa base CARTO dark. Para o relatório PDF: **jsPDF** e **jspdf-autotable** (carregados antes de `relatorio-config.js` e `relatorio.js`) e a fonte **Carlito**, baixada em tempo de execução (seção 5.6).
