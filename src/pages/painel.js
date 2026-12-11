@@ -310,6 +310,24 @@
         <p style="margin-top:.5rem">Colunas encontradas: ${esc(d.colunas.join(', '))}</p></div>`;
   }
 
+  /* ---------- Últimas atividades (Cronologia / Tabela) ---------- */
+  const actCtrl = ATCronologia.createController({
+    mode: 'state',
+    segEl: document.getElementById('actSeg'),
+    searchEl: document.getElementById('actSearch'),
+    hintEl: document.getElementById('actHint'),
+    timelineWrapEl: document.getElementById('actTimelineWrap'),
+    timelineScrollEl: document.getElementById('actTimelineScroll'),
+    timelineFootEl: document.getElementById('actTimelineFoot'),
+    tableWrapEl: document.getElementById('actTableWrap'),
+    tableEl: document.getElementById('actTbl'),
+    moreWrapEl: document.getElementById('actMore'),
+    moreBtnEl: document.getElementById('actBtnMore'),
+    munUrl: munLink,
+    hasOutros: meta.hasOutros,
+    emptyText: 'Nenhuma atividade registrada com os filtros atuais.'
+  });
+
   /* ---------- Atualização geral ---------- */
   function update() {
     ST.modalidade = ''; // o filtro de modalidade é aplicado manualmente abaixo
@@ -322,7 +340,7 @@
     dl.innerHTML = scopeMuns().map(m => `<option value="${esc(m.nome)}">`).join('');
     document.getElementById('rankHint').textContent = `${AT.fmtDate(ST.from)} a ${AT.fmtDate(ST.to)}`;
     document.getElementById('navMun').href = `municipio.html?${qs()}`;
-    renderKpis(); renderCharts(); renderRank(); renderTable();
+    renderKpis(); actCtrl.setRecords(sel); renderCharts(); renderRank(); renderTable();
     mapaCtrl.paintMap();
   }
 

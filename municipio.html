@@ -91,14 +91,29 @@
         <section class="kpis" id="kpis" aria-label="Indicadores do município"></section>
 
         <!-- Registros do período — logo após os KPIs -->
-        <section class="panel" aria-label="Registros do município">
-          <div class="panel-head"><h3>Registros do período</h3><span class="hint" id="recHint"></span></div>
+        <section class="panel" id="secRegistros" aria-label="Registros do município">
+          <div class="panel-head act-head">
+            <div class="act-title-wrap">
+              <h3>Registros do período</h3>
+              <span class="hint" id="recHint"></span>
+            </div>
+            <div class="seg" id="recSeg" role="group" aria-label="Modo de visualização dos registros">
+              <button type="button" class="active" data-mode="timeline" aria-pressed="true">Cronologia</button>
+              <button type="button" data-mode="table" aria-pressed="false">Tabela</button>
+            </div>
+          </div>
           <div class="table-tools">
             <label class="sr-only" for="recSearch">Filtrar registros</label>
             <input class="search-input" id="recSearch" type="search" placeholder="Filtrar por evento, tipo, gerência…">
           </div>
-          <div class="table-wrap"><table class="data" id="recTbl"></table></div>
-          <div class="more-row hidden" id="recMore"><button class="btn" type="button" id="btnMore">Mostrar mais registros</button></div>
+          <div id="recTimelineWrap" class="tl-section">
+            <div class="tl-scroll" id="recTimelineScroll"></div>
+            <div class="tl-footer" id="recTimelineFoot"></div>
+          </div>
+          <div id="recTableWrap" class="hidden">
+            <div class="table-wrap act-table-wrap"><table class="data" id="recTbl"></table></div>
+            <div class="more-row hidden" id="recMore"><button class="btn" type="button" id="btnMore">Mostrar mais registros</button></div>
+          </div>
         </section>
 
         <section class="grid-12">
@@ -178,6 +193,7 @@
   <script src="src/config/relatorio-config.js"></script>
   <script src="src/reports/relatorio-base.js"></script>
   <script src="src/reports/relatorio-municipal.js"></script>
+  <script src="src/components/cronologia.js"></script>
   <script src="src/pages/municipio.js"></script>
 </body>
 </html>
