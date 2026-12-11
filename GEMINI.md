@@ -19,7 +19,7 @@
   - `src/config/`: `config.js` (configuração Supabase), `relatorio-config.js` (configuração visual dos PDFs)
   - `src/data/`: `municipios.js` (cadastro dos 185 municípios, RDs, portes e aliases)
   - `src/core/`: `core.js` (núcleo compartilhado)
-  - `src/components/`: `mapa-pe.js` (mapa Leaflet de Pernambuco e mini-mapa de Fernando de Noronha)
+  - `src/components/`: `mapa-pe.js` (mapa Leaflet de Pernambuco e mini-mapa de Fernando de Noronha), `cronologia.js` (componente compartilhado de Cronologia/Tabela de atividades)
   - `src/pages/`: `painel.js` (lógica de `index.html`), `municipio.js` (lógica de `municipio.html`)
   - `src/reports/`: `relatorio-base.js` (base compartilhada), `relatorio-municipal.js` (PDF municipal), `relatorio-geral.js` (PDF geral)
 - Dados: `src/core/core.js` consulta a view `vw_apoio_tecnico_dashboard` no Supabase via API REST usando `src/config/config.js`, lê o cadastro dos 185 municípios de `src/data/municipios.js` e faz normalização, cache, filtros e agregações no navegador.

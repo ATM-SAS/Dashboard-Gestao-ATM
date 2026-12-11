@@ -13,7 +13,22 @@
   const ST = AT.createState(meta);
   let current = AT.munKey(new URLSearchParams(location.search).get('m') || '');
   let sel = [], aggS = null, ranking = [];
-  let recRows = [], recShown = 25;
+
+  const recCtrl = ATCronologia.createController({
+    mode: 'municipality',
+    segEl: document.getElementById('recSeg'),
+    searchEl: document.getElementById('recSearch'),
+    hintEl: document.getElementById('recHint'),
+    timelineWrapEl: document.getElementById('recTimelineWrap'),
+    timelineScrollEl: document.getElementById('recTimelineScroll'),
+    timelineFootEl: document.getElementById('recTimelineFoot'),
+    tableWrapEl: document.getElementById('recTableWrap'),
+    tableEl: document.getElementById('recTbl'),
+    moreWrapEl: document.getElementById('recMore'),
+    moreBtnEl: document.getElementById('btnMore'),
+    hasOutros: meta.hasOutros,
+    emptyText: 'Nenhum registro para este município no período e filtros selecionados.'
+  });
 
   /* Modalidades válidas (sem "Presencial") + estado multi-select */
   const MODALIDADES = (meta.options.modalidade || []).filter(m => m !== 'Presencial');
@@ -84,7 +99,7 @@
   document.addEventListener('click', e => { if (!e.target.closest('#combo')) closeList(); });
 
   function choose(key) {
-    current = key; recShown = 25; closeList(); input.blur();
+    current = key; closeList(); input.blur();
     if (sidebar.isOpen()) sidebar.close();
     update();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -179,30 +194,10 @@
       return `<li class="rank-item ${r.m.key === current ? 'cur' : ''}" data-k="${esc(r.m.key)}" tabindex="0"><span class="pos">${pos}</span><span><div class="nm">${esc(r.m.nome)}</div><div class="sub">${esc(r.m.porte)}</div></span><span class="val">${fmt(r.v)}</span><span class="rbar"><i style="width:${pct(r.v, rmax)}%;--rc:${RD_COLORS[m.rd]}"></i></span></li>`;
     }).join('');
 
-    recRows = mine.slice().sort((a, b) => b.ymd - a.ymd || a.i - b.i);
-    renderRecords();
+    recCtrl.setRecords(mine);
   }
   document.getElementById('rdList').addEventListener('click', e => { const li = e.target.closest('.rank-item'); if (li) choose(li.dataset.k); });
   document.getElementById('rdList').addEventListener('keydown', e => { if (e.key === 'Enter') { const li = e.target.closest('.rank-item'); if (li) choose(li.dataset.k); } });
-
-  function filteredRecords() {
-    const q = norm(document.getElementById('recSearch').value);
-    return q ? recRows.filter(r => norm([r.evento, r.categoria, r.modalidade, r.tipo, r.gerencia, r.devolutiva].join(' ')).includes(q)) : recRows;
-  }
-  function renderRecords() {
-    const rows = filteredRecords();
-    const t = document.getElementById('recTbl');
-    if (!rows.length) {
-      t.innerHTML = '<tbody><tr><td class="wrap" style="padding:1.4rem;color:var(--muted)">Nenhum registro para este município no período e filtros selecionados.</td></tr></tbody>';
-    } else {
-      t.innerHTML = '<thead><tr><th>Data</th><th>Categoria</th><th>Evento</th><th>Modalidade</th><th>Tipo</th><th>Gerência</th><th>Devolutiva</th></tr></thead><tbody>' +
-        rows.slice(0, recShown).map(r => `<tr><td>${AT.fmtDate(r.ymd)}</td><td><span class="tag g-${r.grupo}">${esc(r.categoria)}</span></td><td class="wrap">${esc(r.evento || '—')}</td><td>${esc(r.modalidade)}</td><td>${esc(r.tipo)}</td><td>${esc(r.gerencia)}</td><td>${esc(r.devolutiva)}</td></tr>`).join('') + '</tbody>';
-    }
-    document.getElementById('recHint').textContent = `${Math.min(recShown, rows.length)} de ${rows.length} registros`;
-    document.getElementById('recMore').classList.toggle('hidden', rows.length <= recShown);
-  }
-  document.getElementById('btnMore').addEventListener('click', () => { recShown += 50; renderRecords(); });
-  document.getElementById('recSearch').addEventListener('input', () => { recShown = 25; renderRecords(); });
 
   function update() {
     compute(); syncUrl();

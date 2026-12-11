@@ -107,6 +107,32 @@
         </aside>
       </section>
 
+      <!-- Últimas atividades -->
+      <section class="panel" id="ultimasAtividades" aria-label="Últimas atividades">
+        <div class="panel-head act-head">
+          <div class="act-title-wrap">
+            <h3>Últimas atividades</h3>
+            <span class="hint" id="actHint"></span>
+          </div>
+          <div class="seg" id="actSeg" role="group" aria-label="Modo de visualização das últimas atividades">
+            <button type="button" class="active" data-mode="timeline" aria-pressed="true">Cronologia</button>
+            <button type="button" data-mode="table" aria-pressed="false">Tabela</button>
+          </div>
+        </div>
+        <div class="table-tools">
+          <label class="sr-only" for="actSearch">Filtrar atividades</label>
+          <input class="search-input" id="actSearch" type="search" placeholder="Filtrar por município, evento, categoria, gerência…">
+        </div>
+        <div id="actTimelineWrap" class="tl-section">
+          <div class="tl-scroll" id="actTimelineScroll"></div>
+          <div class="tl-footer" id="actTimelineFoot"></div>
+        </div>
+        <div id="actTableWrap" class="hidden">
+          <div class="table-wrap act-table-wrap"><table class="data" id="actTbl"></table></div>
+          <div class="more-row hidden" id="actMore"><button class="btn" type="button" id="actBtnMore">Mostrar mais registros</button></div>
+        </div>
+      </section>
+
       <!-- Gráficos -->
       <section class="grid-12" aria-label="Gráficos">
         <div class="panel span-8">
@@ -215,6 +241,7 @@
   <script src="src/reports/relatorio-base.js"></script>
   <script src="src/reports/relatorio-geral.js"></script>
   <script src="src/components/mapa-pe.js"></script>
+  <script src="src/components/cronologia.js"></script>
   <script src="src/pages/painel.js"></script>
 </body>
 </html>
