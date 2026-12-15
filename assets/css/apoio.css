@@ -867,6 +867,21 @@ details.diag td.num { text-align: right; color: var(--text); }
     align-items: flex-start;
     gap: .75rem;
   }
+
+  /* Empilha o gráfico de rosca e a legenda no celular para evitar sobreposição */
+  .donut-box {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .85rem;
+  }
+  .donut-box .chart-wrap {
+    height: 165px;
+  }
+  .legend-list li {
+    gap: .45rem;
+  }
+  .legend-list em {
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 360px) {
