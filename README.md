@@ -1,6 +1,8 @@
 # Contexto do projeto — Apoio Técnico (Pernambuco)
 
-> **Para quem for usar este arquivo (pessoa ou assistente de IA):** ele reúne tudo o que se sabe sobre o projeto até 24/11/2026: a base de dados, o que já foi construído (painel de visualização e relatório em PDF) e o ponto de partida para o próximo sistema (marcação de atividades e monitoramento de pendências). Cada afirmação está marcada como **[Fato]** (veio de documento/arquivo/teste), **[Inferência]** (deduzido, precisa confirmação) ou **[Proposta]** (sugestão de desenho, ainda não decidida). Leia a seção 11 (perguntas em aberto) antes de implementar qualquer coisa.
+> **Para quem for usar este arquivo (pessoa ou assistente de IA):** ele reúne tudo o que se sabe sobre o projeto até 15/12/2026: a base de dados, o que já foi construído (painel de visualização e relatório em PDF) e o ponto de partida para o próximo sistema (marcação de atividades e monitoramento de pendências). Cada afirmação está marcada como **[Fato]** (veio de documento/arquivo/teste), **[Inferência]** (deduzido, precisa confirmação) ou **[Proposta]** (sugestão de desenho, ainda não decidida). Leia a seção 11 (perguntas em aberto) antes de implementar qualquer coisa.
+>
+> 📊 **Diagrama de Arquitetura e Fluxo do Código:** veja [docs/fluxo-arquitetura.md](docs/fluxo-arquitetura.md) para a visualização completa (Mermaid) do fluxo de dados, módulos e renderização.
 
 ---
 
@@ -122,7 +124,7 @@ Cobertura temporal: **2023–2026** (informado pelo usuário).
 
 ## 5. O que já foi construído (sistema de visualização v1)
 
-Pasta entregue: `sistema-apoio-tecnico/` — site estático, sem back-end, sem build.
+Raiz do repositório (`Dashboard-Gestao-ATM/`) — site estático, sem back-end, sem build.
 
 | Arquivo | Função |
 |---|---|
@@ -131,6 +133,7 @@ Pasta entregue: `sistema-apoio-tecnico/` — site estático, sem back-end, sem b
 | `src/data/municipios.js` | Cadastro dos 185 municípios (RD, porte, paleta e aliases) |
 | `src/core/core.js` | Núcleo compartilhado (conexão, normalização, filtros, gráficos, sidebar) |
 | `src/components/mapa-pe.js` | Mapa Leaflet de Pernambuco e recorte de Fernando de Noronha |
+| `src/components/cronologia.js` | Componente compartilhado de Cronologia de Atividades e Tabela |
 | `src/pages/painel.js` | Controlador da página principal (`index.html`) |
 | `src/pages/municipio.js` | Controlador da página municipal (`municipio.html`) |
 | `assets/css/apoio.css` | Estilos (tema azul-marinho, fonte IBM Plex Sans) |
@@ -149,13 +152,14 @@ Dependências por CDN: Leaflet 1.9.4 (unpkg), Chart.js 4.4.1 (jsDelivr), Google 
 - **Mapa**: visão Municípios/RDs; cor por RD ou **por volume** (escala sequencial); busca; tooltips; modal de detalhe com link para a página do município (carrega o período); legenda abaixo do mapa; botão "Ver o estado todo". Fernando de Noronha é excluído do enquadramento inicial e aparece em um recorte (mini-mapa) no canto do mapa. **Números sobre os municípios**: selo escuro com texto branco (legível sobre qualquer cor); posicionados no ponto interno mais afastado das bordas de cada município (`labelPoint`); a fonte cresce com o zoom (11 a 17 px, variável CSS `--lbl-fs`); `declutterLabels()` mostra primeiro os maiores valores e esconde os que colidiriam, então ao aproximar o zoom mais números aparecem (na visão geral do estado só parte dos 185 fica visível, por desenho).
 - **Ranking lateral**: top 30 municípios ou 12 RDs; clique foca no mapa.
 - **Gráficos**: evolução mensal empilhada por categoria; modalidade; tipo; gerência; porte; RD; devolutiva; avaliação; situação (**só se a tabela tiver coluna `situacao`/`status`**).
-- **Tabela** com os 185 municípios (ordenável, busca, "somente sem atendimento", **CSV** com `;` e BOM para Excel).
+- **Tabela e Cronologia**: tabela com os 185 municípios (ordenável, busca, "somente sem atendimento", **CSV** com `;` e BOM para Excel) e visualização em **Cronologia de Atividades** (`cronologia.js`).
+- **Responsividade**: empilhamento vertical de `.donut-box` (gráfico de rosca + legenda) em telas de celular (`@media (max-width: 720px)`) para evitar sobreposição entre números, porcentagens e rótulos.
 - **Diagnóstico** (`<details>` no fim): cada valor de `categoria` e o grupo atribuído; contagem de registros sem data e sem município reconhecido; lista dos nomes de município não reconhecidos; colunas encontradas.
 
 ### 5.2 Página do município (`municipio.html`)
 - Campo de busca com autocomplete (acentos, teclado ↑↓ Enter Esc); URL aceita `?m=<chave>&from=AAAA-MM-DD&to=AAAA-MM-DD`.
 - Estado vazio com atalhos para os mais atendidos.
-- Cabeçalho (RD, porte), indicadores (total, posição no estado e na RD, última atividade, subtotais por categoria, comparação com a média da RD), comparação com média da RD/porte/estado, gráficos (mensal, modalidade, tipo, gerência, devolutiva, avaliação, histórico por ano da base toda), ranking da RD com destaque, tabela de registros (25 + "mostrar mais", busca, CSV).
+- Cabeçalho (RD, porte), indicadores (total, posição no estado e na RD, última atividade, subtotais por categoria, comparação com a média da RD), comparação com média da RD/porte/estado, gráficos (mensal, modalidade, tipo, gerência, devolutiva, avaliação, histórico por ano da base toda), ranking da RD com destaque, tabela de registros (25 + "mostrar mais", busca, CSV) e visualização em **Cronologia de Atividades**.
 
 ### 5.3 Regras de negócio implementadas em `core.js`
 1. **Período padrão = ano atual** pelo relógio do navegador; se a base não tiver esse ano, usa o último ano com dados. Parâmetros `from`/`to` na URL sobrescrevem.
@@ -186,7 +190,7 @@ Chromium (Playwright) com Leaflet/Chart.js locais e a malha real de PE (185 pol�
 - Painel não distingue apoios concluídos de pendentes (por falta de dado).
 - Relatório PDF: nunca foi executado no navegador com o painel real nem com dados reais do Supabase; depende de CDN para baixar a fonte (seção 5.6.7).
 
-### 5.6 Relatório em PDF por município (`relatorio.js` + `relatorio-config.js`)
+### 5.6 Relatório em PDF (`src/reports/relatorio-*.js` + `src/config/relatorio-config.js`)
 
 #### 5.6.1 Origem e objetivo **[Fato]**
 - Um documento Word (`Barreiros_Apoios_Tecnicos_2026.docx`), produzido por outra ferramenta de IA, foi adotado como **modelo visual**. O objetivo é que o PDF gerado pelo sistema fique **idêntico** a esse modelo.
